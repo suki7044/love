@@ -1,0 +1,1049 @@
+<!DOCTYPE html>
+<html lang="ko" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>루미너스 LED - 세련된 스마트 응원 전광판</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              mint: '#00F2FE',
+              pink: '#FF4B91',
+              neonYellow: '#DFFF00',
+              purple: '#8A2BE2',
+              darkBg: '#09090B',
+              darkCard: '#18181B',
+              lightBg: '#F8FAFC',
+              lightCard: '#FFFFFF'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Nanum+Myeongjo:wght@700;800&family=Noto+Sans+KR:wght@500;800;900&family=Orbitron:wght@700;900&display=swap" rel="stylesheet">
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <style>
+    /* Custom Fonts Definition mapping */
+    .font-gothic { font-family: 'Noto Sans KR', sans-serif; font-weight: 900; }
+    .font-myeongjo { font-family: 'Nanum Myeongjo', serif; font-weight: 800; }
+    .font-cute { font-family: 'Jua', sans-serif; }
+    .font-neon { font-family: 'Orbitron', sans-serif; font-weight: 900; letter-spacing: 2px; }
+
+    /* Custom Scrollbar for sleek UI */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(156, 163, 175, 0.3);
+      border-radius: 9999px;
+    }
+    .dark ::-webkit-scrollbar-thumb {
+      background: rgba(75, 85, 99, 0.5);
+    }
+
+    /* LED Dot-Matrix Scanlines Effect Overlay */
+    .led-grid-overlay {
+      background-image:
+        radial-gradient(circle, rgba(0, 0, 0, 0) 35%, rgba(0, 0, 0, 0.75) 75%);
+      background-size: 5px 5px;
+      pointer-events: none;
+    }
+
+    /* Smooth state transitions */
+    .transition-all-300 {
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    /* Force landscape styling for fullscreen simulate */
+    .rotated-landscape {
+      transform: rotate(90deg);
+      transform-origin: center;
+      width: 100vh !important;
+      height: 100vw !important;
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      translate: -50% -50%;
+      z-index: 9999;
+    }
+  </style>
+</head>
+<body class="bg-brand-lightBg dark:bg-brand-darkBg text-slate-800 dark:text-zinc-100 font-sans min-h-screen flex flex-col transition-all-300 overflow-x-hidden">
+
+  <!-- Header Header -->
+  <header class="flex justify-between items-center px-6 py-4 border-b border-slate-200 dark:border-zinc-800 bg-white/80 dark:bg-brand-darkCard/80 backdrop-blur-md sticky top-0 z-40 transition-all-300">
+    <div class="flex items-center space-x-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-brand-pink to-brand-mint flex items-center justify-center text-white shadow-lg shadow-brand-mint/20">
+        <i class="fa-solid fa-wand-magic-sparkles text-sm"></i>
+      </div>
+      <div>
+        <h1 class="text-lg font-black tracking-tight flex items-center gap-1.5">
+          LUMINOUS <span class="text-xs px-2 py-0.5 rounded-full bg-brand-pink/10 text-brand-pink font-bold border border-brand-pink/20">PRO</span>
+        </h1>
+        <p class="text-[10px] text-slate-400 dark:text-zinc-500 font-medium">스마트 LED 네온 전광판</p>
+      </div>
+    </div>
+
+    <!-- Theme & Quick Actions -->
+    <div class="flex items-center space-x-2">
+      <!-- LED Dot grid Switch Toggle -->
+      <button id="toggleLedGrid" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 flex items-center justify-center text-slate-500 dark:text-zinc-400 transition-all-300 relative group" title="LED 도트 패턴 효과">
+        <i class="fa-solid fa-border-all text-sm"></i>
+        <span class="absolute top-1 right-1 w-2 h-2 rounded-full bg-brand-mint animate-pulse" id="dotPatternIndicator"></span>
+      </button>
+
+      <!-- Theme Switcher -->
+      <button id="themeToggle" class="w-10 h-10 rounded-xl bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 flex items-center justify-center text-slate-500 dark:text-zinc-400 transition-all-300" title="테마 변경">
+        <i class="fa-solid fa-moon dark:hidden text-sm"></i>
+        <i class="fa-solid fa-sun hidden dark:block text-sm text-amber-400"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Container -->
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6 pb-24">
+
+    <!-- Left Column: Live Preview Area (40% height responsive on mobile, sticky left on desktop) -->
+    <section class="lg:col-span-5 xl:col-span-5 flex flex-col gap-4">
+      <div class="flex items-center justify-between">
+        <span class="text-sm font-bold text-slate-500 dark:text-zinc-400 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>
+          실시간 고해상도 미리보기
+        </span>
+        <span class="text-xs text-slate-400 dark:text-zinc-500">지속적으로 흐름 감지</span>
+      </div>
+
+      <!-- Live Preview Display Screen -->
+      <div id="previewContainer" class="relative w-full aspect-[16/9] bg-black rounded-2xl overflow-hidden border border-slate-300 dark:border-zinc-800 shadow-2xl flex items-center justify-center select-none group">
+        <!-- Pixel Matrix Dot Filter -->
+        <div id="previewLedOverlay" class="absolute inset-0 led-grid-overlay z-10"></div>
+
+        <!-- Interactive Warning Label -->
+        <div class="absolute top-3 left-4 text-[9px] bg-black/40 text-white/60 px-2 py-0.5 rounded-md backdrop-blur-sm tracking-wider uppercase z-20">
+          PREVIEW (16:9 SCREEN)
+        </div>
+
+        <!-- Render Target Frame -->
+        <div class="absolute inset-0 w-full h-full flex items-center overflow-hidden" id="previewViewport">
+          <div id="previewText" class="absolute whitespace-nowrap leading-none transition-all duration-75 select-none font-gothic tracking-normal">
+            응원할 문구를 입력하세요!
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Preset Boards -->
+      <div class="bg-white dark:bg-brand-darkCard p-4 rounded-2xl border border-slate-200 dark:border-zinc-800 shadow-sm transition-all-300">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 mb-3 flex items-center gap-2">
+          <i class="fa-solid fa-fire text-brand-pink text-xs"></i> 원클릭 응원 테마 프리셋
+        </h3>
+        <div class="grid grid-cols-2 gap-2">
+          <button onclick="applyPreset('BTS 💜', '💜 BORAHAE 💜', '#A855F7', '#000000', '#D8B4FE', 'font-neon', 5, 'left', true)"
+            class="p-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 hover:border-brand-purple hover:bg-brand-purple/5 text-left text-xs transition-all-300 flex items-center justify-between group">
+            <div>
+              <p class="font-bold text-slate-700 dark:text-zinc-300 group-hover:text-brand-purple transition-colors">보라해 아미</p>
+              <p class="text-[9px] text-slate-400 dark:text-zinc-500 mt-0.5">퍼플 네온 + 부드러운 스크롤</p>
+            </div>
+            <i class="fa-solid fa-circle-play text-brand-purple opacity-40 group-hover:opacity-100 transition-opacity"></i>
+          </button>
+
+          <button onclick="applyPreset('축구 응원 ⚽', '대한민국! 🇰🇷 승리하리라!', '#FF3B30', '#000000', '#FF9500', 'font-gothic', 7, 'left', false)"
+            class="p-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 hover:border-brand-pink hover:bg-brand-pink/5 text-left text-xs transition-all-300 flex items-center justify-between group">
+            <div>
+              <p class="font-bold text-slate-700 dark:text-zinc-300 group-hover:text-brand-pink transition-colors">붉은 악마</p>
+              <p class="text-[9px] text-slate-400 dark:text-zinc-500 mt-0.5">강렬한 레드 + 최고속도 스크롤</p>
+            </div>
+            <i class="fa-solid fa-circle-play text-brand-pink opacity-40 group-hover:opacity-100 transition-opacity"></i>
+          </button>
+
+          <button onclick="applyPreset('생일 축하 🎂', '생일축하해 🎉 행복한 하루 보내!', '#00F2FE', '#09090B', '#00F2FE', 'font-cute', 4, 'left', true)"
+            class="p-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 hover:border-brand-mint hover:bg-brand-mint/5 text-left text-xs transition-all-300 flex items-center justify-between group">
+            <div>
+              <p class="font-bold text-slate-700 dark:text-zinc-300 group-hover:text-brand-mint transition-colors">HAPPY BIRTHDAY</p>
+              <p class="text-[9px] text-slate-400 dark:text-zinc-500 mt-0.5">산뜻한 민트 + 깜찍 글씨체</p>
+            </div>
+            <i class="fa-solid fa-circle-play text-brand-mint opacity-40 group-hover:opacity-100 transition-opacity"></i>
+          </button>
+
+          <button onclick="applyPreset('클럽 파티 ⚡', 'PARTY TONIGHT 🔥', '#DFFF00', '#18181B', '#DFFF00', 'font-neon', 8, 'static', true)"
+            class="p-2.5 rounded-xl border border-slate-200 dark:border-zinc-800 hover:border-amber-400 hover:bg-amber-400/5 text-left text-xs transition-all-300 flex items-center justify-between group">
+            <div>
+              <p class="font-bold text-slate-700 dark:text-zinc-300 group-hover:text-amber-400 transition-colors">사이키델릭 파티</p>
+              <p class="text-[9px] text-slate-400 dark:text-zinc-500 mt-0.5">네온 형광 + 무한 깜빡이</p>
+            </div>
+            <i class="fa-solid fa-circle-play text-amber-400 opacity-40 group-hover:opacity-100 transition-opacity"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Right Column: Control Panel Area (60% controller) -->
+    <section class="lg:col-span-7 xl:col-span-7 flex flex-col gap-6">
+      <div class="bg-white dark:bg-brand-darkCard rounded-3xl p-6 md:p-8 border border-slate-200 dark:border-zinc-800 shadow-xl space-y-6 transition-all-300">
+
+        <!-- SECTION 1: Text Input -->
+        <div class="space-y-2">
+          <label class="text-sm font-bold text-slate-700 dark:text-zinc-300 flex items-center gap-2">
+            <i class="fa-regular fa-comment-dots text-brand-mint text-base"></i> 전광판 메세지 입력
+          </label>
+          <div class="relative">
+            <input type="text" id="textInput" maxlength="50" placeholder="여기에 응원 메시지를 입력하세요..."
+              class="w-full px-4 py-4 rounded-2xl border border-slate-200 dark:border-zinc-800 bg-slate-50 dark:bg-zinc-900 focus:outline-none focus:ring-2 focus:ring-brand-mint/50 focus:border-brand-mint transition-all font-medium text-slate-800 dark:text-zinc-100 placeholder:text-slate-400 dark:placeholder:text-zinc-600">
+            <span id="charCount" class="absolute right-4 top-1/2 -translate-y-1/2 text-xs text-slate-400 dark:text-zinc-500 font-semibold bg-white dark:bg-zinc-800 px-2 py-1 rounded-md border border-slate-100 dark:border-zinc-700">0/50</span>
+          </div>
+          <!-- Quick Emoticons/Words tag chips -->
+          <div class="flex flex-wrap gap-1.5 pt-1">
+            <button onclick="appendTemplateText('사랑해 ❤️')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-400 transition-colors">사랑해 ❤️</button>
+            <button onclick="appendTemplateText('화이팅 🔥')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-400 transition-colors">화이팅 🔥</button>
+            <button onclick="appendTemplateText('우리가 최고 👑')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-400 transition-colors">우리가 최고 👑</button>
+            <button onclick="appendTemplateText('앵콜 원해요 🎤')" class="text-xs px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-zinc-800 hover:bg-slate-200 dark:hover:bg-zinc-700 text-slate-600 dark:text-zinc-400 transition-colors">앵콜 원해요 🎤</button>
+            <button onclick="clearText()" class="text-xs px-3 py-1.5 rounded-lg bg-red-50 dark:bg-red-500/10 text-red-500 hover:bg-red-100 dark:hover:bg-red-500/20 transition-colors ml-auto flex items-center gap-1">
+              <i class="fa-solid fa-eraser"></i> 비우기
+            </button>
+          </div>
+        </div>
+
+        <!-- SECTION 2: Font Style selection -->
+        <div class="space-y-3">
+          <label class="text-sm font-bold text-slate-700 dark:text-zinc-300 flex items-center gap-2">
+            <i class="fa-solid fa-font text-brand-pink text-base"></i> 폰트 스타일 디자인 선택
+          </label>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+            <button onclick="setFontFamily('font-gothic')" id="btn-font-gothic" class="font-gothic flex flex-col items-center justify-center py-3.5 px-2 rounded-2xl border-2 border-brand-mint bg-brand-mint/5 text-slate-800 dark:text-white transition-all-300">
+              <span class="text-base">가나다</span>
+              <span class="text-[10px] opacity-60 mt-1 font-sans">고딕 패밀리</span>
+            </button>
+            <button onclick="setFontFamily('font-myeongjo')" id="btn-font-myeongjo" class="font-myeongjo flex flex-col items-center justify-center py-3.5 px-2 rounded-2xl border-2 border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 text-slate-500 dark:text-zinc-400 transition-all-300">
+              <span class="text-base">가나다</span>
+              <span class="text-[10px] opacity-60 mt-1 font-sans">우아한 명조</span>
+            </button>
+            <button onclick="setFontFamily('font-cute')" id="btn-font-cute" class="font-cute flex flex-col items-center justify-center py-3.5 px-2 rounded-2xl border-2 border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 text-slate-500 dark:text-zinc-400 transition-all-300">
+              <span class="text-base text-lg">가나다</span>
+              <span class="text-[10px] opacity-60 mt-1 font-sans">아기자기 주아</span>
+            </button>
+            <button onclick="setFontFamily('font-neon')" id="btn-font-neon" class="font-neon flex flex-col items-center justify-center py-3.5 px-2 rounded-2xl border-2 border-slate-200 dark:border-zinc-800 hover:border-slate-300 dark:hover:border-zinc-700 text-slate-500 dark:text-zinc-400 transition-all-300">
+              <span class="text-sm">NEON</span>
+              <span class="text-[10px] opacity-60 mt-1 font-sans">사이버 네온</span>
+            </button>
+          </div>
+
+          <!-- Font Size Control -->
+          <div class="pt-2">
+            <div class="flex justify-between items-center mb-1.5">
+              <label class="text-xs font-bold text-slate-600 dark:text-zinc-400 flex items-center gap-1.5">
+                <i class="fa-solid fa-text-height text-brand-mint"></i> 글자 크기 조정
+              </label>
+              <span id="fontSizeVal" class="text-xs font-black text-brand-mint bg-brand-mint/10 px-2 py-0.5 rounded-md">55%</span>
+            </div>
+            <div class="flex items-center gap-2 bg-slate-50 dark:bg-zinc-900 p-2.5 rounded-xl border border-slate-100 dark:border-zinc-800">
+              <button onclick="adjustFontSize(-5)" class="w-9 h-9 rounded-lg bg-white dark:bg-brand-darkCard border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:border-brand-mint hover:text-brand-mint font-black text-sm flex items-center justify-center transition-all active:scale-95" title="글자 축소">A-</button>
+              <input type="range" id="fontSizeSlider" min="20" max="95" value="55" class="flex-1 h-1.5 bg-slate-200 dark:bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-brand-mint">
+              <button onclick="adjustFontSize(5)" class="w-9 h-9 rounded-lg bg-white dark:bg-brand-darkCard border border-slate-200 dark:border-zinc-700 text-slate-600 dark:text-zinc-300 hover:border-brand-mint hover:text-brand-mint font-black text-base flex items-center justify-center transition-all active:scale-95" title="글자 확대">A+</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 3: Visual & Color Pickers -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <!-- Text Color Picker -->
+          <div class="space-y-2.5">
+            <label class="text-xs font-bold text-slate-500 dark:text-zinc-400 flex items-center justify-between">
+              <span>글자 색상</span>
+              <span id="textColorHex" class="text-[10px] font-mono text-brand-pink bg-brand-pink/10 px-1.5 py-0.5 rounded">#FFFFFF</span>
+            </label>
+            <div class="flex items-center gap-3 bg-slate-50 dark:bg-zinc-900 p-2.5 rounded-2xl border border-slate-100 dark:border-zinc-800">
+              <div class="relative w-12 h-12 rounded-xl overflow-hidden shadow-inner flex-shrink-0">
+                <input type="color" id="textColor" value="#FFFFFF" class="absolute -inset-2 w-16 h-16 cursor-pointer border-none bg-transparent">
+              </div>
+              <div class="flex-1 grid grid-cols-4 gap-1">
+                <button onclick="quickSetColor('text', '#FFFFFF')" class="w-6 h-6 rounded-md bg-white border border-slate-300" title="화이트"></button>
+                <button onclick="quickSetColor('text', '#FFFF00')" class="w-6 h-6 rounded-md bg-yellow-400" title="옐로우"></button>
+                <button onclick="quickSetColor('text', '#00F2FE')" class="w-6 h-6 rounded-md bg-cyan-400" title="민트"></button>
+                <button onclick="quickSetColor('text', '#FF4B91')" class="w-6 h-6 rounded-md bg-pink-500" title="핑크"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Background Color Picker -->
+          <div class="space-y-2.5">
+            <label class="text-xs font-bold text-slate-500 dark:text-zinc-400 flex items-center justify-between">
+              <span>전광판 배경</span>
+              <span id="bgColorHex" class="text-[10px] font-mono text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded">#000000</span>
+            </label>
+            <div class="flex items-center gap-3 bg-slate-50 dark:bg-zinc-900 p-2.5 rounded-2xl border border-slate-100 dark:border-zinc-800">
+              <div class="relative w-12 h-12 rounded-xl overflow-hidden shadow-inner flex-shrink-0">
+                <input type="color" id="bgColor" value="#000000" class="absolute -inset-2 w-16 h-16 cursor-pointer border-none bg-transparent">
+              </div>
+              <div class="flex-1 grid grid-cols-4 gap-1">
+                <button onclick="quickSetColor('bg', '#000000')" class="w-6 h-6 rounded-md bg-black border border-zinc-700" title="블랙"></button>
+                <button onclick="quickSetColor('bg', '#120024')" class="w-6 h-6 rounded-md bg-[#120024]" title="다크퍼플"></button>
+                <button onclick="quickSetColor('bg', '#001c3d')" class="w-6 h-6 rounded-md bg-[#001c3d]" title="딥블루"></button>
+                <button onclick="quickSetColor('bg', '#1C1917')" class="w-6 h-6 rounded-md bg-stone-900" title="차콜"></button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Neon Glow Color Picker -->
+          <div class="space-y-2.5">
+            <label class="text-xs font-bold text-slate-500 dark:text-zinc-400 flex items-center justify-between">
+              <span>네온 글로우</span>
+              <span id="glowColorHex" class="text-[10px] font-mono text-brand-mint bg-brand-mint/10 px-1.5 py-0.5 rounded">#00F2FE</span>
+            </label>
+            <div class="flex items-center gap-3 bg-slate-50 dark:bg-zinc-900 p-2.5 rounded-2xl border border-slate-100 dark:border-zinc-800">
+              <div class="relative w-12 h-12 rounded-xl overflow-hidden shadow-inner flex-shrink-0">
+                <input type="color" id="glowColor" value="#00F2FE" class="absolute -inset-2 w-16 h-16 cursor-pointer border-none bg-transparent">
+              </div>
+              <div class="flex-1 grid grid-cols-4 gap-1">
+                <button onclick="quickSetColor('glow', '#00F2FE')" class="w-6 h-6 rounded-md bg-cyan-300" title="시안 네온"></button>
+                <button onclick="quickSetColor('glow', '#FF3131')" class="w-6 h-6 rounded-md bg-red-500" title="레드 네온"></button>
+                <button onclick="quickSetColor('glow', '#A200FF')" class="w-6 h-6 rounded-md bg-purple-600" title="바이올렛"></button>
+                <button onclick="quickSetColor('glow', '#39FF14')" class="w-6 h-6 rounded-md bg-emerald-400" title="그린 네온"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- SECTION 4: Dynamics & Effects -->
+        <div class="bg-slate-50 dark:bg-zinc-900 p-6 rounded-2xl border border-slate-100 dark:border-zinc-800/80 space-y-5">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 dark:text-zinc-500 flex items-center gap-1.5">
+            <i class="fa-solid fa-sliders text-brand-mint"></i> 다이내믹 텍스트 효과 제어
+          </h3>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Flow Direction & Blink Toggles -->
+            <div class="space-y-4">
+              <!-- Flow Direction Selection -->
+              <div>
+                <label class="text-xs font-bold text-slate-600 dark:text-zinc-400 block mb-2">스크롤 이동 방향</label>
+                <div class="grid grid-cols-3 gap-1.5 bg-white dark:bg-brand-darkCard p-1 rounded-xl border border-slate-200 dark:border-zinc-800">
+                  <button onclick="setDirection('left')" id="btn-dir-left" class="py-1.5 px-2 rounded-lg text-xs font-semibold bg-brand-mint text-slate-900 transition-all-300">
+                    <i class="fa-solid fa-arrow-left mr-1"></i> 왼쪽
+                  </button>
+                  <button onclick="setDirection('static')" id="btn-dir-static" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-500 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-all-300">
+                    일시정지
+                  </button>
+                  <button onclick="setDirection('right')" id="btn-dir-right" class="py-1.5 px-2 rounded-lg text-xs font-semibold text-slate-500 dark:text-zinc-400 hover:bg-slate-50 dark:hover:bg-zinc-800 transition-all-300">
+                    오른쪽 <i class="fa-solid fa-arrow-right ml-1"></i>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Extra Feature Toggles -->
+              <div class="flex items-center justify-between bg-white dark:bg-brand-darkCard p-3 rounded-xl border border-slate-200 dark:border-zinc-800">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-yellow-500/10 text-yellow-500 flex items-center justify-center">
+                    <i class="fa-solid fa-bolt text-xs"></i>
+                  </div>
+                  <div>
+                    <p class="text-xs font-bold text-slate-700 dark:text-zinc-300">네온 글로우 조명</p>
+                    <p class="text-[9px] text-slate-400 dark:text-zinc-500">후광 발광 효과 활성화</p>
+                  </div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="neonToggle" class="sr-only peer" checked>
+                  <div class="w-11 h-6 bg-slate-200 dark:bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-mint"></div>
+                </label>
+              </div>
+            </div>
+
+            <!-- Scroll Speed Slider -->
+            <div class="space-y-4">
+              <div>
+                <div class="flex justify-between items-center mb-1.5">
+                  <label class="text-xs font-bold text-slate-600 dark:text-zinc-400">스크롤 속도 조정</label>
+                  <span id="speedVal" class="text-xs font-black text-brand-mint bg-brand-mint/10 px-2 py-0.5 rounded-md">Lv. 5</span>
+                </div>
+                <div class="bg-white dark:bg-brand-darkCard p-3 rounded-xl border border-slate-200 dark:border-zinc-800">
+                  <input type="range" id="speedSlider" min="1" max="15" value="5" class="w-full h-1.5 bg-slate-200 dark:bg-zinc-700 rounded-lg appearance-none cursor-pointer accent-brand-mint">
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between bg-white dark:bg-brand-darkCard p-3 rounded-xl border border-slate-200 dark:border-zinc-800">
+                <div class="flex items-center gap-2.5">
+                  <div class="w-8 h-8 rounded-lg bg-brand-pink/10 text-brand-pink flex items-center justify-center">
+                    <i class="fa-solid fa-eye-slash text-xs"></i>
+                  </div>
+                  <div>
+                    <p class="text-xs font-bold text-slate-700 dark:text-zinc-300">텍스트 깜빡임 (Blink)</p>
+                    <p class="text-[9px] text-slate-400 dark:text-zinc-500">빠르고 강력한 시선 집중 효과</p>
+                  </div>
+                </div>
+                <label class="relative inline-flex items-center cursor-pointer">
+                  <input type="checkbox" id="blinkToggle" class="sr-only peer">
+                  <div class="w-11 h-6 bg-slate-200 dark:bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-brand-pink"></div>
+                </label>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Start Button -->
+        <button id="startFullscreenBtn" class="w-full py-5 rounded-2xl bg-gradient-to-r from-brand-pink to-brand-mint text-white font-black text-lg tracking-wider hover:opacity-90 active:scale-[0.98] transition-all duration-150 shadow-lg shadow-brand-mint/20 flex items-center justify-center gap-3 group relative overflow-hidden">
+          <div class="absolute inset-0 w-full h-full bg-gradient-to-r from-white/20 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-1000"></div>
+          <i class="fa-solid fa-expand text-xl animate-pulse"></i>
+          전체화면 재생 모드 시작
+        </button>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Fullscreen Player Screen (Immersive mode) -->
+  <div id="fullscreenPlayer" class="hidden fixed inset-0 z-50 bg-black flex items-center justify-center overflow-hidden select-none">
+
+    <!-- Immersive LED Dot grid Scanline matrix overlay -->
+    <div id="fullscreenLedOverlay" class="absolute inset-0 led-grid-overlay z-10"></div>
+
+    <!-- Floating Back & Action Bar (Autohides, reveals on move or click) -->
+    <div id="floatingControls" class="absolute top-6 left-6 right-6 flex justify-between items-center z-30 transition-all duration-300 opacity-100 transform translate-y-0">
+      <button onclick="exitFullscreenMode()" class="px-4 py-2.5 rounded-xl bg-black/70 hover:bg-black text-white/90 border border-white/20 backdrop-blur-md flex items-center gap-2 text-sm font-bold shadow-lg transition-all active:scale-95">
+        <i class="fa-solid fa-arrow-left-long"></i> 설정으로 돌아가기
+      </button>
+
+      <div class="flex items-center gap-2">
+        <!-- Quick Edit button (edit message without leaving the player) -->
+        <button onclick="openQuickEdit()" class="px-4 py-2.5 rounded-xl bg-brand-mint/90 hover:bg-brand-mint text-slate-900 border border-white/20 backdrop-blur-md flex items-center gap-2 text-sm font-bold shadow-lg transition-all active:scale-95" title="문구 즉시 수정">
+          <i class="fa-solid fa-pen-to-square"></i> 수정
+        </button>
+
+        <!-- Live Font Size adjust buttons -->
+        <div class="flex items-center rounded-xl bg-black/70 border border-white/20 backdrop-blur-md shadow-lg overflow-hidden">
+          <button onclick="adjustFontSize(-5)" class="w-9 h-10 text-white hover:bg-white/10 font-black text-sm flex items-center justify-center transition-all active:scale-95" title="글자 축소">A-</button>
+          <span class="w-px h-5 bg-white/20"></span>
+          <button onclick="adjustFontSize(5)" class="w-9 h-10 text-white hover:bg-white/10 font-black text-base flex items-center justify-center transition-all active:scale-95" title="글자 확대">A+</button>
+        </div>
+
+        <!-- Real Browser Fullscreen toggle button -->
+        <button id="fullscreenToggleBtn" onclick="toggleBrowserFullscreen()" class="w-10 h-10 rounded-xl bg-black/70 hover:bg-black text-white border border-white/20 backdrop-blur-md flex items-center justify-center text-sm shadow-lg transition-all active:scale-95" title="전체화면 켜기/끄기">
+          <i class="fa-solid fa-expand" id="fullscreenToggleIcon"></i>
+        </button>
+
+        <!-- Rotate Screen simulated button (For users on portrait locked mobile web) -->
+        <button onclick="toggleForceRotate()" class="w-10 h-10 rounded-xl bg-black/70 hover:bg-black text-white border border-white/20 backdrop-blur-md flex items-center justify-center text-sm shadow-lg transition-all active:scale-95" title="화면 가로강제 회전">
+          <i class="fa-solid fa-arrows-rotate"></i>
+        </button>
+        <span class="hidden sm:inline-block px-3 py-2.5 rounded-xl bg-black/70 text-brand-mint border border-white/10 backdrop-blur-md text-[11px] font-bold">
+          화면 어디든 탭하여 나가기
+        </span>
+      </div>
+    </div>
+
+    <!-- Quick Edit Panel (inline message editing while playing) -->
+    <div id="quickEditPanel" class="hidden absolute left-1/2 -translate-x-1/2 bottom-8 z-40 w-[92%] max-w-lg">
+      <div class="bg-black/85 backdrop-blur-md border border-white/15 rounded-2xl p-4 shadow-2xl space-y-3">
+        <div class="flex items-center justify-between">
+          <p class="text-white text-sm font-bold flex items-center gap-2">
+            <i class="fa-solid fa-pen-to-square text-brand-mint"></i> 문구 빠른 수정
+          </p>
+          <button onclick="closeQuickEdit()" class="w-7 h-7 rounded-lg bg-white/10 hover:bg-white/20 text-white/80 flex items-center justify-center text-xs transition-all">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <input type="text" id="quickEditInput" maxlength="50" placeholder="새 문구를 입력하세요..."
+          class="w-full px-4 py-3 rounded-xl bg-zinc-900 border border-zinc-700 text-white placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-brand-mint/60 focus:border-brand-mint text-base font-medium">
+        <div class="flex items-center gap-2">
+          <button onclick="closeQuickEdit()" class="flex-1 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-white/80 text-sm font-bold transition-all active:scale-95">
+            취소
+          </button>
+          <button onclick="applyQuickEdit()" class="flex-[2] py-2.5 rounded-xl bg-gradient-to-r from-brand-pink to-brand-mint text-white text-sm font-black transition-all active:scale-95 flex items-center justify-center gap-2">
+            <i class="fa-solid fa-check"></i> 적용하기
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Running Canvas/Text Frame container -->
+    <div class="w-full h-full flex items-center overflow-hidden pointer-events-none" id="fullscreenViewport">
+      <div id="fullscreenText" class="absolute whitespace-nowrap leading-none transition-all duration-75 select-none tracking-normal font-gothic">
+        TEXT
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="mt-auto py-6 border-t border-slate-200 dark:border-zinc-800 text-center text-xs text-slate-400 dark:text-zinc-500 bg-white dark:bg-brand-darkCard transition-all-300">
+    <p>© 2026 LUMINOUS PRO. All Rights Reserved.</p>
+    <p class="mt-1 text-[10px] text-slate-300 dark:text-zinc-600">본 전광판 서비스는 고성능 가속 렌더링 애니메이션 루프를 사용하여 끊김 현상을 방지합니다.</p>
+  </footer>
+
+  <!-- CUSTOM LED ENGINE JAVASCRIPT -->
+  <script>
+    // State values structure
+    const state = {
+      text: '대한민국! 🇰🇷 승리하리라!',
+      fontFamily: 'font-gothic',
+      textColor: '#FFFFFF',
+      bgColor: '#000000',
+      glowColor: '#00F2FE',
+      glowActive: true,
+      speed: 5,
+      direction: 'left', // left, right, static
+      blink: false,
+      ledPattern: true,
+      isDarkMode: true,
+      forceRotate: false, // Rotate landscape mock 90deg manually
+      quickEditOpen: false, // Inline edit panel visibility flag
+      fontScale: 0.55 // Text height as ratio of screen height (0.20 ~ 0.95)
+    };
+
+    // Keep tracking elements
+    const elements = {
+      // Inputs & buttons
+      textInput: document.getElementById('textInput'),
+      charCount: document.getElementById('charCount'),
+      textColor: document.getElementById('textColor'),
+      bgColor: document.getElementById('bgColor'),
+      glowColor: document.getElementById('glowColor'),
+      textColorHex: document.getElementById('textColorHex'),
+      bgColorHex: document.getElementById('bgColorHex'),
+      glowColorHex: document.getElementById('glowColorHex'),
+      speedSlider: document.getElementById('speedSlider'),
+      speedVal: document.getElementById('speedVal'),
+      fontSizeSlider: document.getElementById('fontSizeSlider'),
+      fontSizeVal: document.getElementById('fontSizeVal'),
+      neonToggle: document.getElementById('neonToggle'),
+      blinkToggle: document.getElementById('blinkToggle'),
+      toggleLedGrid: document.getElementById('toggleLedGrid'),
+      dotPatternIndicator: document.getElementById('dotPatternIndicator'),
+      themeToggle: document.getElementById('themeToggle'),
+      startFullscreenBtn: document.getElementById('startFullscreenBtn'),
+
+      // Containers & Viewports
+      previewContainer: document.getElementById('previewContainer'),
+      previewLedOverlay: document.getElementById('previewLedOverlay'),
+      previewViewport: document.getElementById('previewViewport'),
+      previewText: document.getElementById('previewText'),
+
+      fullscreenPlayer: document.getElementById('fullscreenPlayer'),
+      fullscreenLedOverlay: document.getElementById('fullscreenLedOverlay'),
+      fullscreenViewport: document.getElementById('fullscreenViewport'),
+      fullscreenText: document.getElementById('fullscreenText'),
+      floatingControls: document.getElementById('floatingControls'),
+
+      // Quick edit panel
+      quickEditPanel: document.getElementById('quickEditPanel'),
+      quickEditInput: document.getElementById('quickEditInput'),
+      fullscreenToggleIcon: document.getElementById('fullscreenToggleIcon'),
+    };
+
+    // Animation frames storage variables
+    let previewAnimationFrameId = null;
+    let fullscreenAnimationFrameId = null;
+
+    // Positions for scrolling offset
+    let previewPos = 0;
+    let fullscreenPos = 0;
+
+    // Initialization trigger
+    window.addEventListener('DOMContentLoaded', () => {
+      // Load initial state and elements setup
+      elements.textInput.value = state.text;
+      updateCharCount();
+
+      // Setup Listeners
+      elements.textInput.addEventListener('input', (e) => {
+        state.text = e.target.value || " ";
+        updateCharCount();
+        syncTextMarkup();
+      });
+
+      // Quick colors sync
+      elements.textColor.addEventListener('input', (e) => {
+        state.textColor = e.target.value;
+        elements.textColorHex.textContent = state.textColor.toUpperCase();
+        syncTextColors();
+      });
+      elements.bgColor.addEventListener('input', (e) => {
+        state.bgColor = e.target.value;
+        elements.bgColorHex.textContent = state.bgColor.toUpperCase();
+        syncTextColors();
+      });
+      elements.glowColor.addEventListener('input', (e) => {
+        state.glowColor = e.target.value;
+        elements.glowColorHex.textContent = state.glowColor.toUpperCase();
+        syncTextColors();
+      });
+
+      // Sliders & Toggles
+      elements.speedSlider.addEventListener('input', (e) => {
+        state.speed = parseInt(e.target.value);
+        elements.speedVal.textContent = `Lv. ${state.speed}`;
+      });
+
+      // Font size slider
+      elements.fontSizeSlider.addEventListener('input', (e) => {
+        state.fontScale = parseInt(e.target.value) / 100;
+        updateFontSizes();
+      });
+
+      elements.neonToggle.addEventListener('change', (e) => {
+        state.glowActive = e.target.checked;
+        syncTextColors();
+      });
+
+      elements.blinkToggle.addEventListener('change', (e) => {
+        state.blink = e.target.checked;
+        syncBlinkAnimation();
+      });
+
+      // LED dot-matrix toggle
+      elements.toggleLedGrid.addEventListener('click', () => {
+        state.ledPattern = !state.ledPattern;
+        if (state.ledPattern) {
+          elements.previewLedOverlay.classList.remove('hidden');
+          elements.fullscreenLedOverlay.classList.remove('hidden');
+          elements.dotPatternIndicator.classList.remove('opacity-0');
+        } else {
+          elements.previewLedOverlay.classList.add('hidden');
+          elements.fullscreenLedOverlay.classList.add('hidden');
+          elements.dotPatternIndicator.classList.add('opacity-0');
+        }
+      });
+
+      // Theme toggle Click
+      elements.themeToggle.addEventListener('click', () => {
+        state.isDarkMode = !state.isDarkMode;
+        applyTheme();
+      });
+
+      // Fullscreen buttons
+      elements.startFullscreenBtn.addEventListener('click', enterFullscreenMode);
+
+      // Handle tap anywhere on fullplayer to exit
+      elements.fullscreenPlayer.addEventListener('click', (e) => {
+        // Don't exit while the quick-edit panel is open
+        if (state.quickEditOpen) return;
+        // Exit only if clicked direct container, not floating controls or edit panel
+        if (!elements.floatingControls.contains(e.target) && !elements.quickEditPanel.contains(e.target)) {
+          exitFullscreenMode();
+        }
+      });
+
+      // Submit quick edit on Enter key
+      elements.quickEditInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          applyQuickEdit();
+        } else if (e.key === 'Escape') {
+          closeQuickEdit();
+        }
+      });
+
+      // Keep fullscreen toggle icon in sync with browser fullscreen state
+      document.addEventListener('fullscreenchange', updateFullscreenToggleIcon);
+
+      // Setup Autohide Floating Controls inside full screen on mouse idle
+      let fadeTimer;
+      elements.fullscreenPlayer.addEventListener('mousemove', () => {
+        elements.floatingControls.classList.remove('opacity-0', '-translate-y-4');
+        clearTimeout(fadeTimer);
+        fadeTimer = setTimeout(() => {
+          // Keep controls visible while editing
+          if (elements.fullscreenPlayer.classList.contains('hidden') === false && !state.quickEditOpen) {
+            elements.floatingControls.classList.add('opacity-0', '-translate-y-4');
+          }
+        }, 3000);
+      });
+
+      // Run Loop
+      applyTheme();
+      syncTextMarkup();
+      syncTextColors();
+      setFontFamily(state.fontFamily);
+      updateFontSizes();
+      startAnimationLoops();
+    });
+
+    // Character length count update
+    function updateCharCount() {
+      elements.charCount.textContent = `${elements.textInput.value.length}/50`;
+    }
+
+    // Set Font Class
+    function setFontFamily(fontName) {
+      state.fontFamily = fontName;
+
+      // Remove classes
+      const fontClasses = ['font-gothic', 'font-myeongjo', 'font-cute', 'font-neon'];
+      fontClasses.forEach(f => {
+        elements.previewText.classList.remove(f);
+        elements.fullscreenText.classList.remove(f);
+        document.getElementById(`btn-${f}`).classList.remove('border-brand-mint', 'bg-brand-mint/5', 'text-slate-800', 'dark:text-white');
+        document.getElementById(`btn-${f}`).classList.add('border-slate-200', 'dark:border-zinc-800', 'text-slate-500', 'dark:text-zinc-400');
+      });
+
+      elements.previewText.classList.add(fontName);
+      elements.fullscreenText.classList.add(fontName);
+
+      // Select button highlight
+      const activeBtn = document.getElementById(`btn-${fontName}`);
+      activeBtn.classList.remove('border-slate-200', 'dark:border-zinc-800', 'text-slate-500', 'dark:text-zinc-400');
+      activeBtn.classList.add('border-brand-mint', 'bg-brand-mint/5', 'text-slate-800', 'dark:text-white');
+    }
+
+    // Set Text Preset colors & background colors
+    function quickSetColor(type, hexValue) {
+      if (type === 'text') {
+        state.textColor = hexValue;
+        elements.textColor.value = hexValue;
+        elements.textColorHex.textContent = hexValue.toUpperCase();
+      } else if (type === 'bg') {
+        state.bgColor = hexValue;
+        elements.bgColor.value = hexValue;
+        elements.bgColorHex.textContent = hexValue.toUpperCase();
+      } else if (type === 'glow') {
+        state.glowColor = hexValue;
+        elements.glowColor.value = hexValue;
+        elements.glowColorHex.textContent = hexValue.toUpperCase();
+      }
+      syncTextColors();
+    }
+
+    // Sync Text colors and shadows
+    function syncTextColors() {
+      // Preview Styling
+      elements.previewContainer.style.backgroundColor = state.bgColor;
+      elements.previewText.style.color = state.textColor;
+
+      // Fullscreen Styling
+      elements.fullscreenPlayer.style.backgroundColor = state.bgColor;
+      elements.fullscreenText.style.color = state.textColor;
+
+      // Glow setting
+      if (state.glowActive) {
+        const glowRadiusPreview = "15px";
+        const glowRadiusFull = "35px";
+        elements.previewText.style.textShadow = `0 0 5px ${state.glowColor}, 0 0 ${glowRadiusPreview} ${state.glowColor}, 0 0 30px ${state.glowColor}`;
+        elements.fullscreenText.style.textShadow = `0 0 10px ${state.glowColor}, 0 0 ${glowRadiusFull} ${state.glowColor}, 0 0 60px ${state.glowColor}`;
+      } else {
+        elements.previewText.style.textShadow = 'none';
+        elements.fullscreenText.style.textShadow = 'none';
+      }
+    }
+
+    // Sync Text & HTML escaping inside container
+    function syncTextMarkup() {
+      // Ensure text isn't empty so it doesn't collapse layout
+      const content = state.text.trim() === "" ? "&nbsp;" : escapeHtml(state.text);
+      elements.previewText.innerHTML = content;
+      elements.fullscreenText.innerHTML = content;
+    }
+
+    function escapeHtml(text) {
+      return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    // Sync Blink styles
+    function syncBlinkAnimation() {
+      if (state.blink) {
+        elements.previewText.classList.add('animate-pulse');
+        elements.fullscreenText.classList.add('animate-pulse');
+      } else {
+        elements.previewText.classList.remove('animate-pulse');
+        elements.fullscreenText.classList.remove('animate-pulse');
+      }
+    }
+
+    // Append standard quick text
+    function appendTemplateText(str) {
+      elements.textInput.value = str;
+      state.text = str;
+      updateCharCount();
+      syncTextMarkup();
+    }
+
+    function clearText() {
+      elements.textInput.value = "";
+      state.text = " ";
+      updateCharCount();
+      syncTextMarkup();
+    }
+
+    // Apply entire themes
+    function applyTheme() {
+      const root = document.documentElement;
+      if (state.isDarkMode) {
+        root.classList.add('dark');
+      } else {
+        root.classList.remove('dark');
+      }
+    }
+
+    // Set direction selector
+    function setDirection(dir) {
+      state.direction = dir;
+      const dirs = ['left', 'static', 'right'];
+      dirs.forEach(d => {
+        const btn = document.getElementById(`btn-dir-${d}`);
+        btn.classList.remove('bg-brand-mint', 'text-slate-900', 'bg-brand-pink', 'text-white');
+        btn.classList.add('text-slate-500', 'dark:text-zinc-400', 'hover:bg-slate-50', 'dark:hover:bg-zinc-800');
+      });
+
+      const activeBtn = document.getElementById(`btn-dir-${dir}`);
+      activeBtn.classList.remove('text-slate-500', 'dark:text-zinc-400', 'hover:bg-slate-50', 'dark:hover:bg-zinc-800');
+
+      if (dir === 'static') {
+        activeBtn.classList.add('bg-brand-pink', 'text-white');
+      } else {
+        activeBtn.classList.add('bg-brand-mint', 'text-slate-900');
+      }
+    }
+
+    // Set individual customized presets
+    function applyPreset(presetLabel, text, textColor, bgColor, glowColor, fontFamily, speed, direction, glowActive) {
+      state.text = text;
+      elements.textInput.value = text;
+      updateCharCount();
+
+      state.textColor = textColor;
+      elements.textColor.value = textColor;
+      elements.textColorHex.textContent = textColor.toUpperCase();
+
+      state.bgColor = bgColor;
+      elements.bgColor.value = bgColor;
+      elements.bgColorHex.textContent = bgColor.toUpperCase();
+
+      state.glowColor = glowColor;
+      elements.glowColor.value = glowColor;
+      elements.glowColorHex.textContent = glowColor.toUpperCase();
+
+      state.speed = speed;
+      elements.speedSlider.value = speed;
+      elements.speedVal.textContent = `Lv. ${speed}`;
+
+      state.glowActive = glowActive;
+      elements.neonToggle.checked = glowActive;
+
+      setDirection(direction);
+      setFontFamily(fontFamily);
+      syncTextMarkup();
+      syncTextColors();
+    }
+
+    // ============ QUICK EDIT (수정) HANDLERS ============
+    // Open inline edit panel without leaving the player
+    function openQuickEdit() {
+      state.quickEditOpen = true;
+      elements.quickEditPanel.classList.remove('hidden');
+      elements.quickEditInput.value = state.text.trim();
+      // Keep controls visible while editing
+      elements.floatingControls.classList.remove('opacity-0', '-translate-y-4');
+      // Focus after paint so the on-screen keyboard opens on mobile
+      setTimeout(() => elements.quickEditInput.focus(), 50);
+    }
+
+    // Apply the edited text to both preview & fullscreen
+    function applyQuickEdit() {
+      const newText = elements.quickEditInput.value;
+      state.text = newText || " ";
+      // Keep the main control-panel input in sync too
+      elements.textInput.value = newText;
+      updateCharCount();
+      syncTextMarkup();
+      closeQuickEdit();
+    }
+
+    // Close the inline edit panel
+    function closeQuickEdit() {
+      state.quickEditOpen = false;
+      elements.quickEditPanel.classList.add('hidden');
+    }
+
+    // ============ REAL BROWSER FULLSCREEN TOGGLE ============
+    function toggleBrowserFullscreen() {
+      if (document.fullscreenElement) {
+        if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+      } else {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      }
+    }
+
+    // Swap the expand/compress icon based on browser fullscreen state
+    function updateFullscreenToggleIcon() {
+      if (!elements.fullscreenToggleIcon) return;
+      if (document.fullscreenElement) {
+        elements.fullscreenToggleIcon.classList.remove('fa-expand');
+        elements.fullscreenToggleIcon.classList.add('fa-compress');
+      } else {
+        elements.fullscreenToggleIcon.classList.remove('fa-compress');
+        elements.fullscreenToggleIcon.classList.add('fa-expand');
+      }
+    }
+
+    // Force rotation helper for mobile screens locked in portrait
+    function toggleForceRotate() {
+      state.forceRotate = !state.forceRotate;
+      applyFullscreenGeometry();
+    }
+
+    // Apply scaling and dynamic sizes inside screens
+    function applyFullscreenGeometry() {
+      const isPortrait = window.innerHeight > window.innerWidth;
+
+      if (state.forceRotate && isPortrait) {
+        elements.fullscreenPlayer.classList.add('rotated-landscape');
+      } else {
+        elements.fullscreenPlayer.classList.remove('rotated-landscape');
+      }
+
+      // Dynamic sizing logic based on window bounds
+      let targetHeight = window.innerHeight;
+      let targetWidth = window.innerWidth;
+
+      if (state.forceRotate && isPortrait) {
+        targetHeight = window.innerWidth;
+        targetWidth = window.innerHeight;
+      }
+
+      // Font size auto scaler based on viewport height of running display
+      const computedFontSize = targetHeight * state.fontScale;
+      elements.fullscreenText.style.fontSize = `${computedFontSize}px`;
+
+      // Auto font size for small preview
+      const previewHeight = elements.previewViewport.clientHeight;
+      elements.previewText.style.fontSize = `${previewHeight * state.fontScale}px`;
+    }
+
+    // Recompute text sizes for both preview & fullscreen from state.fontScale
+    function updateFontSizes() {
+      elements.fontSizeVal.textContent = `${Math.round(state.fontScale * 100)}%`;
+      applyFullscreenGeometry();
+    }
+
+    // Nudge font size up/down (used by A- / A+ buttons in panel & player)
+    function adjustFontSize(deltaPercent) {
+      let next = Math.round(state.fontScale * 100) + deltaPercent;
+      next = Math.max(20, Math.min(95, next)); // clamp to slider range
+      state.fontScale = next / 100;
+      elements.fontSizeSlider.value = next;
+      updateFontSizes();
+    }
+
+    // Window Resize trigger
+    window.addEventListener('resize', () => {
+      applyFullscreenGeometry();
+    });
+
+    // High performance core loop for animations
+    function startAnimationLoops() {
+      // Loop function for preview
+      function previewLoop() {
+        const textWidth = elements.previewText.offsetWidth;
+        const containerWidth = elements.previewViewport.clientWidth;
+        const speedFactor = state.speed * 0.45;
+
+        if (state.direction === 'left') {
+          previewPos -= speedFactor;
+          if (previewPos < -textWidth) {
+            previewPos = containerWidth;
+          }
+        } else if (state.direction === 'right') {
+          previewPos += speedFactor;
+          if (previewPos > containerWidth) {
+            previewPos = -textWidth;
+          }
+        } else {
+          // Static centering logic
+          previewPos = (containerWidth - textWidth) / 2;
+        }
+
+        elements.previewText.style.transform = `translateX(${previewPos}px)`;
+        previewAnimationFrameId = requestAnimationFrame(previewLoop);
+      }
+
+      // Loop function for Fullscreen output
+      function fullscreenLoop() {
+        const textWidth = elements.fullscreenText.offsetWidth;
+
+        // Define simulated screen size in case manual forced rotation is active
+        const isPortrait = window.innerHeight > window.innerWidth;
+        const containerWidth = (state.forceRotate && isPortrait) ? window.innerHeight : elements.fullscreenViewport.clientWidth;
+
+        const speedFactor = state.speed * 1.1; // Faster on larger screen sizes
+
+        if (state.direction === 'left') {
+          fullscreenPos -= speedFactor;
+          if (fullscreenPos < -textWidth) {
+            fullscreenPos = containerWidth;
+          }
+        } else if (state.direction === 'right') {
+          fullscreenPos += speedFactor;
+          if (fullscreenPos > containerWidth) {
+            fullscreenPos = -textWidth;
+          }
+        } else {
+          fullscreenPos = (containerWidth - textWidth) / 2;
+        }
+
+        elements.fullscreenText.style.transform = `translateX(${fullscreenPos}px)`;
+        fullscreenAnimationFrameId = requestAnimationFrame(fullscreenLoop);
+      }
+
+      // Fire loops
+      previewAnimationFrameId = requestAnimationFrame(previewLoop);
+      fullscreenAnimationFrameId = requestAnimationFrame(fullscreenLoop);
+    }
+
+    // Full Screen Mode Handlers
+    function enterFullscreenMode() {
+      elements.fullscreenPlayer.classList.remove('hidden');
+
+      // Request browser fullscreen capabilities if allowed
+      if (document.documentElement.requestFullscreen) {
+        document.documentElement.requestFullscreen().catch(() => {
+          // Silent fallback if block by browser iframe policy
+        });
+      }
+      updateFullscreenToggleIcon();
+
+      // Initial alignment setup
+      applyFullscreenGeometry();
+
+      // Auto-hide toolbar tip on launch
+      setTimeout(() => {
+        if (!state.quickEditOpen) {
+          elements.floatingControls.classList.add('opacity-0', '-translate-y-4');
+        }
+      }, 2500);
+    }
+
+    function exitFullscreenMode() {
+      elements.fullscreenPlayer.classList.add('hidden');
+
+      // Close edit panel if it was open
+      closeQuickEdit();
+
+      // Reset force rotation on exit
+      state.forceRotate = false;
+      elements.fullscreenPlayer.classList.remove('rotated-landscape');
+
+      if (document.exitFullscreen && document.fullscreenElement) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+  </script>
+</body>
+</html>
